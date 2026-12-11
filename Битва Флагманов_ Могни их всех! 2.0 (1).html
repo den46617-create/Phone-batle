@@ -1,0 +1,2198 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#090d16" />
+  <title>Битва Флагманов: Могни их всех! 2.0</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=JetBrains+Mono:wght@600;800&display=swap" rel="stylesheet" />
+  <style>
+    /* Запрещаем случайное выделение текста и лишние жесты при быстрых мобильных тапах */
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at top, #151f38 0%, #090d16 62%, #04060b 100%);
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .glass-card {
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(56, 189, 248, 0.24);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .btn-game {
+      transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.12s ease, opacity 0.12s ease;
+    }
+
+    .btn-game:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(14, 165, 233, 0.3);
+    }
+
+    .btn-game:active:not(:disabled) {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .btn-game:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    @keyframes pulseTiming {
+      0%, 100% { box-shadow: 0 0 16px rgba(250, 204, 21, 0.35); }
+      50% { box-shadow: 0 0 32px rgba(250, 204, 21, 0.85); }
+    }
+
+    .timing-pulse {
+      animation: pulseTiming 0.85s infinite;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); }
+    ::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.35); border-radius: 999px; }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-between min-h-screen p-2 sm:p-4">
+
+  <!-- ВЕРХНЯЯ ПАНЕЛЬ ПРОФИЛЯ И РЕСУРСОВ -->
+  <header class="w-full max-w-6xl glass-card rounded-2xl px-3 py-2.5 mb-2.5 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center text-xl shrink-0 shadow-md">
+        📱
+      </div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-sm sm:text-lg font-black tracking-tight bg-gradient-to-r from-cyan-300 via-sky-200 to-amber-300 bg-clip-text text-transparent truncate">
+            БИТВА ФЛАГМАНОВ 2.0
+          </h1>
+          <span class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[10px] font-extrabold">
+            МОГНИ ИХ ВСЕХ
+          </span>
+        </div>
+        <p id="headerSubtitle" class="text-[11px] text-slate-400 truncate">
+          Выбери бойца, чтобы начать путь к званию главного Могатора
+        </p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <div id="walletPill" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/40">
+        <span>🪙</span>
+        <div>
+          <div class="text-[10px] text-amber-200/80 leading-none">Монеты</div>
+          <div id="coinsDisplay" class="mono text-xs sm:text-sm font-black text-amber-300">0 ₽</div>
+        </div>
+      </div>
+
+      <div id="antutuPill" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cyan-500/15 border border-cyan-400/40">
+        <span>🚀</span>
+        <div>
+          <div class="text-[10px] text-cyan-200/80 leading-none">AnTuTu</div>
+          <div id="antutuHeaderDisplay" class="mono text-xs sm:text-sm font-black text-cyan-300">1 650 000</div>
+        </div>
+      </div>
+
+      <button id="soundToggleBtn" onclick="toggleSound()" class="btn-game p-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-600/60 text-xs font-bold cursor-pointer" title="Звук">
+        <span id="soundIcon">🔊</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- НАВИГАЦИЯ ПО ВКЛАДКАМ ХАБА -->
+  <nav id="hubNav" class="hidden w-full max-w-6xl grid-cols-4 gap-1.5 sm:gap-2.5 mb-2.5">
+    <button onclick="switchHubTab('bosses')" id="tabBtn-bosses" class="btn-game py-2.5 px-2 rounded-xl font-extrabold text-xs sm:text-sm bg-sky-400 text-slate-950 shadow cursor-pointer">
+      ⚔️ Боссы (7)
+    </button>
+    <button onclick="switchHubTab('shop')" id="tabBtn-shop" class="btn-game py-2.5 px-2 rounded-xl font-extrabold text-xs sm:text-sm glass-card text-slate-200 hover:text-white cursor-pointer">
+      🛒 Магазин
+    </button>
+    <button onclick="switchHubTab('antutu')" id="tabBtn-antutu" class="btn-game py-2.5 px-2 rounded-xl font-extrabold text-xs sm:text-sm glass-card text-slate-200 hover:text-white cursor-pointer">
+      📊 AnTuTu
+    </button>
+    <button onclick="switchHubTab('online')" id="tabBtn-online" class="btn-game py-2.5 px-2 rounded-xl font-extrabold text-xs sm:text-sm glass-card text-emerald-300 hover:text-emerald-200 cursor-pointer">
+      🌐 Онлайн
+    </button>
+  </nav>
+
+  <!-- ГЛАВНЫЙ КОНТЕЙНЕР ЭКРАНОВ -->
+  <main class="w-full max-w-6xl flex-1 flex flex-col justify-center">
+
+    <!-- ЭКРАН 1: ВЫБОР СТАРТОВОГО БОЙЦА -->
+    <section id="heroSelectScreen" class="glass-card rounded-3xl p-4 sm:p-7">
+      <div class="text-center max-w-2xl mx-auto mb-5">
+        <span class="inline-block px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/40 text-amber-300 text-xs font-extrabold mb-2">
+          ПОШАГОВАЯ 2D БИТВА • 7 БОССОВ • АПГРЕЙДЫ • ОНЛАЙН
+        </span>
+        <h2 class="text-2xl sm:text-3xl font-black text-white mb-2">Выбери своего бойца команды «Могаторов»</h2>
+        <p class="text-xs sm:text-sm text-slate-300">
+          Побеждай Поша, Рому, Мотю, Савелия, Захара, Никиту и финального босса Кирмила. Копи монеты, ставь кулер, покупай топовые флагманы и проверяй их в AnTuTu!
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+        <!-- Донк (Poco X7 Pro) -->
+        <div class="rounded-2xl p-4 sm:p-5 bg-gradient-to-br from-slate-900 via-slate-900 to-amber-950/45 border-2 border-amber-500/45 hover:border-amber-400 flex flex-col justify-between">
+          <div>
+            <div class="flex items-start justify-between gap-3 mb-3">
+              <div>
+                <span class="inline-block px-2.5 py-0.5 rounded-lg bg-amber-500/20 text-amber-300 text-[11px] font-extrabold mb-1">
+                  БЕРСЕРК ПРОИЗВОДИТЕЛЬНОСТИ
+                </span>
+                <h3 class="text-xl sm:text-2xl font-black text-white">Донк — Poco X7 Pro</h3>
+              </div>
+              <div class="w-16 h-24 rounded-2xl border border-amber-400/40 bg-slate-950 overflow-hidden shrink-0">
+                <canvas id="portraitDonk"></canvas>
+              </div>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-300">
+              Бешеная мощность за свои деньги: разносит соперников в играх и бенчмарках, но может нагреться при долгом замесе.
+            </p>
+            <div class="mt-3.5 space-y-1.5 text-xs mono bg-slate-950/70 p-3 rounded-xl border border-slate-800">
+              <div class="flex justify-between"><span class="text-slate-400">Сила:</span><span class="text-amber-300 font-bold">+25% урон в Играх</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">Уязвимость:</span><span class="text-rose-400 font-bold">Быстрее греется</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">Старт HP / AnTuTu:</span><span class="text-emerald-400 font-bold">120 HP • 1.65M</span></div>
+            </div>
+          </div>
+          <button onclick="selectStartingHero('donk')" class="btn-game mt-5 w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-black text-sm shadow-lg cursor-pointer">
+            ВЫБРАТЬ ДОНКА (POCO X7 PRO)
+          </button>
+        </div>
+
+        <!-- Егор (OnePlus Ace 6T) -->
+        <div class="rounded-2xl p-4 sm:p-5 bg-gradient-to-br from-slate-900 via-slate-900 to-cyan-950/45 border-2 border-cyan-500/45 hover:border-cyan-400 flex flex-col justify-between">
+          <div>
+            <div class="flex items-start justify-between gap-3 mb-3">
+              <div>
+                <span class="inline-block px-2.5 py-0.5 rounded-lg bg-cyan-500/20 text-cyan-300 text-[11px] font-extrabold mb-1">
+                  СПРИНТЕР С БЕСКОНЕЧНОЙ БАТАРЕЕЙ
+                </span>
+                <h3 class="text-xl sm:text-2xl font-black text-white">Егор — OnePlus Ace 6T</h3>
+              </div>
+              <div class="w-16 h-24 rounded-2xl border border-cyan-400/40 bg-slate-950 overflow-hidden shrink-0">
+                <canvas id="portraitEgor"></canvas>
+              </div>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-300">
+              Молниеносная зарядка, плавный экран и стабильное охлаждение. Пока остальные ищут розетку, он уже готов к бою.
+            </p>
+            <div class="mt-3.5 space-y-1.5 text-xs mono bg-slate-950/70 p-3 rounded-xl border border-slate-800">
+              <div class="flex justify-between"><span class="text-slate-400">Сила:</span><span class="text-cyan-300 font-bold">+45% заряда и -25% нагрева</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">Уязвимость:</span><span class="text-amber-300 font-bold">Камера слабее фото-флагманов</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">Старт HP / AnTuTu:</span><span class="text-emerald-400 font-bold">130 HP • 1.72M</span></div>
+            </div>
+          </div>
+          <button onclick="selectStartingHero('egor')" class="btn-game mt-5 w-full py-3.5 rounded-xl bg-gradient-to-r from-cyan-400 to-sky-500 text-slate-950 font-black text-sm shadow-lg cursor-pointer">
+            ВЫБРАТЬ ЕГОРА (ONEPLUS ACE 6T)
+          </button>
+        </div>
+      </div>
+
+      <!-- Продолжить сохранение, если есть -->
+      <div id="savedGameBanner" class="hidden mt-5 pt-4 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div class="text-xs sm:text-sm text-slate-300">
+          💾 Найдено сохранение: <span id="savedGameSummary" class="font-bold text-amber-300"></span>
+        </div>
+        <button onclick="continueSavedGame()" class="btn-game px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs sm:text-sm cursor-pointer">
+          ПРОДОЛЖИТЬ ИГРУ ➔
+        </button>
+      </div>
+    </section>
+
+    <!-- ВКЛАДКА 1: 7 БОССОВ -->
+    <section id="hub-bosses" class="hidden glass-card rounded-3xl p-4 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <h2 class="text-lg sm:text-2xl font-black text-white">🏆 Боссы: Могни их всех!</h2>
+          <p class="text-xs text-slate-400">Побеждай каждого соперника, открывай следующих и зарабатывай монеты</p>
+        </div>
+        <button onclick="resetProgressData()" class="btn-game px-3 py-1.5 rounded-xl bg-rose-950/60 hover:bg-rose-900/70 border border-rose-500/40 text-xs font-bold text-rose-300 cursor-pointer">
+          🗑️ Сбросить сохранение
+        </button>
+      </div>
+      <div id="bossesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+    </section>
+
+    <!-- ВКЛАДКА 2: МАГАЗИН АПГРЕЙДОВ, РАСХОДНИКОВ И ФЛАГМАНОВ -->
+    <section id="hub-shop" class="hidden glass-card rounded-3xl p-4 sm:p-6 space-y-6">
+      <div>
+        <h2 class="text-lg sm:text-xl font-black text-white mb-1">🔧 Апгрейды и охлаждение</h2>
+        <p class="text-xs text-slate-400 mb-3">Улучшают твой текущий девайс и повышают результат в тесте AnTuTu</p>
+        <div id="upgradesShopGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      </div>
+
+      <div>
+        <h3 class="text-base sm:text-lg font-black text-amber-300 mb-2">🎒 Расходники для боя</h3>
+        <div id="itemsShopGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+      </div>
+
+      <div>
+        <h3 class="text-base sm:text-lg font-black text-cyan-300 mb-1">📱 Топовые смартфоны</h3>
+        <p class="text-xs text-slate-400 mb-3">Купи новый смартфон — он сразу экипируется и меняет модель на арене</p>
+        <div id="phonesShopGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
+      </div>
+    </section>
+
+    <!-- ВКЛАДКА 3: ТЕСТ ANTUTU -->
+    <section id="hub-antutu" class="hidden glass-card rounded-3xl p-4 sm:p-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="lg:col-span-2 flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-lg sm:text-2xl font-black text-white">📊 Бенчмарк AnTuTu</h2>
+              <p id="antutuActivePhoneLabel" class="text-xs text-cyan-300 font-semibold"></p>
+            </div>
+            <button id="runBenchmarkBtn" onclick="runAntutuTest()" class="btn-game px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-xs sm:text-sm cursor-pointer">
+              ▶ ЗАПУСТИТЬ ТЕСТ
+            </button>
+          </div>
+
+          <div class="relative w-full h-[240px] sm:h-[290px] rounded-2xl overflow-hidden border border-slate-700 bg-slate-950">
+            <canvas id="antutuBenchmarkCanvas"></canvas>
+            <div id="antutuSummaryOverlay" class="hidden absolute inset-3 sm:inset-5 bg-slate-950/95 border-2 border-amber-400 rounded-2xl p-4 flex flex-col justify-between">
+              <div class="flex items-center justify-between text-xs font-extrabold">
+                <span class="text-amber-300">РЕЗУЛЬТАТ ANTUTU</span>
+                <span id="antutuPlaceBadge" class="text-emerald-400"></span>
+              </div>
+              <div class="text-center">
+                <div class="text-xs text-slate-400">Итоговые баллы</div>
+                <div id="antutuScoreBig" class="mono text-3xl sm:text-5xl font-black text-amber-300">0</div>
+              </div>
+              <div id="antutuBreakdownGrid" class="grid grid-cols-4 gap-1.5 text-center mono text-[11px] bg-slate-900 p-2 rounded-xl border border-slate-800"></div>
+              <div class="flex items-center justify-between text-xs">
+                <span id="antutuBonusLabel" class="text-emerald-400 font-bold"></span>
+                <button onclick="document.getElementById('antutuSummaryOverlay').classList.add('hidden')" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold cursor-pointer">
+                  ОК
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 flex flex-col justify-between">
+          <div>
+            <h3 class="text-sm sm:text-base font-black text-amber-300 mb-1">🏅 Сравнение с боссами</h3>
+            <p class="text-[11px] text-slate-400 mb-3">Кто выбивает больше баллов в тесте</p>
+            <div id="antutuRankList" class="space-y-2 text-xs mono"></div>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-800 text-[11px] text-slate-400">
+            💡 Улучшай кулер и прошивку или покупай новые флагманы, чтобы обогнать Кирмила.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ВКЛАДКА 4: ОНЛАЙН-РЕЖИМ И СПАРРИНГ 1 НА 1 -->
+    <section id="hub-online" class="hidden glass-card rounded-3xl p-4 sm:p-6">
+      <div class="max-w-3xl mx-auto">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[11px] font-extrabold">
+              ОНЛАЙН ДУЭЛИ • КОД КОМНАТЫ • СПАРРИНГ
+            </span>
+            <h2 class="text-xl sm:text-2xl font-black text-white mt-1">🌐 Онлайн Битва 1 на 1</h2>
+          </div>
+          <span id="onlineStatusPill" class="px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-300">
+            ● Готов к бою
+          </span>
+        </div>
+
+        <p class="text-xs sm:text-sm text-slate-300 mb-5">
+          Создай код комнаты, чтобы пригласить друга по ссылке/в переписке, или запусти быстрый онлайн-спарринг 1 на 1 со стикерами и реакциями прямо в бою.
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="rounded-2xl p-4 bg-slate-900/90 border border-cyan-500/40 flex flex-col justify-between">
+            <div>
+              <h3 class="text-base font-black text-cyan-300 mb-1">Создать комнату</h3>
+              <p class="text-xs text-slate-400 mb-3">Сгенерируй код и отправь его сопернику</p>
+              <div id="roomCodeCard" class="hidden mb-3 p-3 rounded-xl bg-slate-950 border border-cyan-400/50 text-center">
+                <div class="text-[11px] text-slate-400">Код комнаты:</div>
+                <div id="generatedRoomCode" class="mono text-2xl font-black text-amber-300 tracking-widest my-1">MOG-0000</div>
+                <button onclick="copyRoomCodeText()" class="px-3 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 text-xs font-bold cursor-pointer">
+                  📋 Скопировать код
+                </button>
+                <div class="text-[11px] text-emerald-400 mt-2 animate-pulse">
+                  Ожидание подключения друга...
+                </div>
+              </div>
+            </div>
+            <button onclick="createOnlineRoom()" class="btn-game w-full py-3 rounded-xl bg-gradient-to-r from-cyan-400 to-sky-500 text-slate-950 font-black text-xs sm:text-sm cursor-pointer">
+              СОЗДАТЬ КОД КОМНАТЫ
+            </button>
+          </div>
+
+          <div class="rounded-2xl p-4 bg-slate-900/90 border border-amber-500/40 flex flex-col justify-between">
+            <div>
+              <h3 class="text-base font-black text-amber-300 mb-1">Войти по коду</h3>
+              <p class="text-xs text-slate-400 mb-3">Введи код комнаты друга (например, MOG-4821)</p>
+              <input id="joinCodeInput" type="text" maxlength="8" placeholder="MOG-4821"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-400 outline-none mono text-center text-lg font-black uppercase text-white mb-3" />
+            </div>
+            <button onclick="joinOnlineRoom()" class="btn-game w-full py-3 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-xs sm:text-sm cursor-pointer">
+              ПОДКЛЮЧИТЬСЯ К КОМНАТЕ ➔
+            </button>
+          </div>
+        </div>
+
+        <div class="mt-4 p-3.5 rounded-2xl bg-slate-900/70 border border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div class="text-xs text-slate-300">
+            ⚡ Хочешь проверить свой флагман в онлайн-дуэли прямо сейчас? Запусти <span class="text-emerald-300 font-bold">Быстрый спарринг 1 на 1</span>!
+          </div>
+          <button onclick="startQuickSparring()" class="btn-game shrink-0 px-4 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-300 font-extrabold text-xs cursor-pointer">
+            ▶ Спарринг 1 на 1
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ЭКРАН ПОШАГОВОГО 2D БОЯ -->
+    <section id="arenaScreen" class="hidden flex-col gap-2">
+      <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+        <button onclick="leaveArenaToHub('bosses')" class="btn-game px-3 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-300 cursor-pointer">
+          ← В меню
+        </button>
+        <span id="arenaModeTag" class="px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/40 text-indigo-200 text-xs font-extrabold">
+          БОСС 1/7
+        </span>
+        <!-- Стикеры / реакции -->
+        <div class="flex items-center gap-1">
+          <button onclick="sendArenaReaction('Могнул! 😎')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold cursor-pointer">😎 Могнул!</button>
+          <button onclick="sendArenaReaction('120 FPS! 🔥')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold cursor-pointer">🔥 120 FPS</button>
+          <button onclick="sendArenaReaction('Где зарядка? 🪫')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold hidden sm:inline-block cursor-pointer">🪫 Заряд</button>
+        </div>
+      </div>
+
+      <!-- Показатели обоих бойцов -->
+      <div class="grid grid-cols-2 gap-2">
+        <div class="glass-card rounded-2xl p-2.5 sm:p-3 border-l-4 border-l-cyan-400">
+          <div class="flex items-center justify-between gap-1 mb-1">
+            <span id="arenaPlayerTitle" class="font-extrabold text-xs sm:text-sm text-cyan-300 truncate"></span>
+            <span id="arenaPlayerHpTxt" class="mono text-xs font-bold text-emerald-400"></span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden mb-1.5">
+            <div id="arenaPlayerHpBar" class="h-full bg-gradient-to-r from-emerald-500 to-lime-400 transition-all duration-300" style="width: 100%"></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-[11px] mono">
+            <div>
+              <div class="flex justify-between text-slate-300"><span>🔋 Заряд</span><span id="arenaPlayerBatTxt">100%</span></div>
+              <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                <div id="arenaPlayerBatBar" class="h-full bg-cyan-400 transition-all duration-300" style="width: 100%"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between text-slate-300"><span>🌡️ Нагрев</span><span id="arenaPlayerTempTxt">35°C</span></div>
+              <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                <div id="arenaPlayerTempBar" class="h-full bg-amber-400 transition-all duration-300" style="width: 15%"></div>
+              </div>
+            </div>
+          </div>
+          <div id="arenaPlayerEffects" class="flex flex-wrap gap-1 mt-1.5 min-h-[16px]"></div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-2.5 sm:p-3 border-r-4 border-r-rose-500">
+          <div class="flex items-center justify-between gap-1 mb-1">
+            <span id="arenaEnemyTitle" class="font-extrabold text-xs sm:text-sm text-rose-400 truncate"></span>
+            <span id="arenaEnemyHpTxt" class="mono text-xs font-bold text-rose-400"></span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden mb-1.5">
+            <div id="arenaEnemyHpBar" class="h-full bg-gradient-to-r from-rose-600 to-amber-500 transition-all duration-300" style="width: 100%"></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-[11px] mono">
+            <div>
+              <div class="flex justify-between text-slate-300"><span id="arenaEnemyStat1Label"></span><span id="arenaEnemyStat1Val"></span></div>
+              <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                <div id="arenaEnemyStat1Bar" class="h-full bg-amber-500 transition-all duration-300" style="width: 50%"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between text-slate-300"><span id="arenaEnemyStat2Label"></span><span id="arenaEnemyStat2Val"></span></div>
+              <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                <div id="arenaEnemyStat2Bar" class="h-full bg-purple-500 transition-all duration-300" style="width: 50%"></div>
+              </div>
+            </div>
+          </div>
+          <div id="arenaEnemyEffects" class="flex flex-wrap gap-1 mt-1.5 min-h-[16px]"></div>
+        </div>
+      </div>
+
+      <!-- 2D CANVAS АРЕНА -->
+      <div class="relative w-full h-[215px] sm:h-[275px] rounded-2xl overflow-hidden glass-card border border-slate-700">
+        <canvas id="battleCanvas"></canvas>
+
+        <!-- Шкала тайминга для МЕГА-МОГ x1.5 -->
+        <div id="timingBarOverlay" class="hidden absolute inset-x-3 bottom-2.5 sm:inset-x-16 bg-slate-950/95 border-2 border-amber-400 rounded-2xl p-3 timing-pulse z-20">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs sm:text-sm font-black text-amber-300">⚡ ЛОВИ ЗЕЛЁНУЮ ЗОНУ ([ПРОБЕЛ] / ТАП)!</span>
+            <span class="mono text-xs text-emerald-300 font-bold">МЕГА-МОГ x1.5</span>
+          </div>
+          <div id="timingTrackBox" class="relative w-full h-7 bg-slate-800 rounded-xl overflow-hidden border border-slate-600 cursor-pointer">
+            <div class="absolute top-0 bottom-0 bg-sky-500/30 border-x border-sky-400/50" style="left: 28%; width: 44%;"></div>
+            <div id="timingCritBand" class="absolute top-0 bottom-0 bg-emerald-400/80 border-x-2 border-white" style="left: 43%; width: 14%;"></div>
+            <div id="timingPointer" class="absolute top-0 bottom-0 w-2 bg-amber-300 shadow-[0_0_12px_#fde047]" style="left: 0%;"></div>
+          </div>
+          <button onclick="lockTimingStrike()" class="mt-2 w-full py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs sm:text-sm cursor-pointer">
+            УДАРИТЬ!
+          </button>
+        </div>
+      </div>
+
+      <!-- Лог боя + Расходники -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+        <div class="md:col-span-2 glass-card rounded-2xl px-3 py-2 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="arenaLogIcon" class="text-lg shrink-0">💬</span>
+            <p id="arenaLogText" class="text-xs sm:text-sm font-semibold text-slate-200 leading-snug"></p>
+          </div>
+          <span id="arenaTurnIndicator" class="shrink-0 px-2 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 text-[11px] font-bold">
+            ТВОЙ ХОД
+          </span>
+        </div>
+
+        <div class="glass-card rounded-2xl px-2.5 py-1.5 flex items-center justify-between gap-1.5">
+          <button onclick="consumeItemInBattle('powerbank')" id="btnItem-powerbank" class="btn-game flex-1 py-1.5 px-1.5 rounded-xl bg-cyan-500/15 border border-cyan-400/40 text-center cursor-pointer">
+            <div class="text-xs">🔋 <span id="cntItem-powerbank" class="mono font-bold text-cyan-300">0</span></div>
+            <div class="text-[10px] text-slate-300 truncate">+50% 🔋</div>
+          </button>
+          <button onclick="consumeItemInBattle('cooler_spray')" id="btnItem-cooler_spray" class="btn-game flex-1 py-1.5 px-1.5 rounded-xl bg-sky-500/15 border border-sky-400/40 text-center cursor-pointer">
+            <div class="text-xs">❄️ <span id="cntItem-cooler_spray" class="mono font-bold text-sky-300">0</span></div>
+            <div class="text-[10px] text-slate-300 truncate">Охлад</div>
+          </button>
+          <button onclick="consumeItemInBattle('clean_apk')" id="btnItem-clean_apk" class="btn-game flex-1 py-1.5 px-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-center cursor-pointer">
+            <div class="text-xs">🧹 <span id="cntItem-clean_apk" class="mono font-bold text-emerald-300">0</span></div>
+            <div class="text-[10px] text-slate-300 truncate">Снять щит</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- 4 Категории атак -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">
+        <button onclick="chooseAttackCategory(0)" id="catBtn0" class="btn-game glass-card rounded-2xl p-2.5 text-left border border-amber-500/35 hover:border-amber-400 cursor-pointer">
+          <div class="flex items-center justify-between gap-1">
+            <span class="font-extrabold text-xs text-amber-300">🎮 Бенчмарк и Игры</span>
+            <span class="mono text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200">-20%🔋</span>
+          </div>
+          <p class="text-[11px] text-slate-300 mt-1">120 FPS на ультрах. Сильный урон, но греет корпус.</p>
+        </button>
+
+        <button onclick="chooseAttackCategory(1)" id="catBtn1" class="btn-game glass-card rounded-2xl p-2.5 text-left border border-cyan-500/35 hover:border-cyan-400 cursor-pointer">
+          <div class="flex items-center justify-between gap-1">
+            <span class="font-extrabold text-xs text-cyan-300">⚡ Автономность и Зарядка</span>
+            <span class="mono text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-200">+Заряд</span>
+          </div>
+          <p class="text-[11px] text-slate-300 mt-1">Восстанавливает батарею, остужает девайс и бьёт.</p>
+        </button>
+
+        <button onclick="chooseAttackCategory(2)" id="catBtn2" class="btn-game glass-card rounded-2xl p-2.5 text-left border border-emerald-500/35 hover:border-emerald-400 cursor-pointer">
+          <div class="flex items-center justify-between gap-1">
+            <span class="font-extrabold text-xs text-emerald-300">📦 Экосистема и Сервисы</span>
+            <span class="mono text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-200">-15%🔋</span>
+          </div>
+          <p class="text-[11px] text-slate-300 mt-1">Сносит щиты костылей, снимает дебаффы и бьёт.</p>
+        </button>
+
+        <button onclick="chooseAttackCategory(3)" id="catBtn3" class="btn-game glass-card rounded-2xl p-2.5 text-left border border-purple-500/35 hover:border-purple-400 cursor-pointer">
+          <div class="flex items-center justify-between gap-1">
+            <span class="font-extrabold text-xs text-purple-300">🧾 Цена / Качество</span>
+            <span class="mono text-[10px] px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-200">-10%🔋</span>
+          </div>
+          <p class="text-[11px] text-slate-300 mt-1">Бьёт чеком из магазина по оверпрайсу и старому железу.</p>
+        </button>
+      </div>
+    </section>
+
+    <!-- ЭКРАН ИТОГОВ БОЯ -->
+    <section id="battleEndScreen" class="hidden glass-card rounded-3xl p-6 sm:p-8 text-center max-w-lg mx-auto">
+      <div id="endIcon" class="text-5xl sm:text-6xl mb-3">🏆</div>
+      <h2 id="endTitle" class="text-2xl sm:text-3xl font-black text-white mb-2"></h2>
+      <p id="endDesc" class="text-xs sm:text-sm text-slate-300 mb-4 leading-relaxed"></p>
+      <div id="endStatsBox" class="rounded-2xl bg-slate-900/90 border border-slate-700 p-4 mb-5 text-left space-y-2 text-xs sm:text-sm mono"></div>
+      <div class="flex flex-col sm:flex-row gap-2.5">
+        <button id="endPrimaryActionBtn" class="btn-game flex-1 py-3.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-xs sm:text-sm cursor-pointer">
+          ПРОДОЛЖИТЬ ➔
+        </button>
+        <button onclick="leaveArenaToHub('shop')" class="btn-game py-3.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 font-extrabold text-xs sm:text-sm cursor-pointer">
+          🛒 В магазин
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Всплывающее уведомление -->
+  <div id="toastBanner" class="fixed bottom-4 right-4 z-50 pointer-events-none transition-all duration-300 opacity-0 translate-y-3">
+    <div id="toastMessage" class="px-4 py-2.5 rounded-xl bg-slate-900/95 border border-cyan-400/60 text-xs sm:text-sm font-bold text-white shadow-2xl"></div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. ЗВУКОВАЯ СИСТЕМА (Web Audio API) И ТАКТИЛЬНАЯ ВИБРАЦИЯ
+    // =========================================================================
+    const AudioFX = {
+      ctx: null,
+      muted: false,
+      ensureCtx() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      },
+      play(freq, type, duration, vol = 0.14, endFreq = null) {
+        if (this.muted) return;
+        try {
+          this.ensureCtx();
+          if (!this.ctx) return;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+          if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, this.ctx.currentTime + duration);
+          gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + duration);
+        } catch (err) {}
+      },
+      vibrate(pattern) {
+        try {
+          if (navigator.vibrate) navigator.vibrate(pattern);
+        } catch (err) {}
+      },
+      tap() { this.play(560, 'triangle', 0.06, 0.11, 740); },
+      coin() {
+        this.play(587.33, 'sine', 0.1, 0.14);
+        setTimeout(() => this.play(880, 'sine', 0.18, 0.15), 80);
+      },
+      hit() {
+        this.play(175, 'sawtooth', 0.2, 0.18, 52);
+        this.vibrate(35);
+      },
+      megaMog() {
+        this.play(520, 'square', 0.1, 0.16, 980);
+        setTimeout(() => this.play(784, 'square', 0.22, 0.18, 1320), 85);
+        this.vibrate([45, 30, 75]);
+      },
+      charge() { this.play(320, 'sine', 0.3, 0.15, 960); },
+      enemyHit() {
+        this.play(125, 'square', 0.24, 0.18, 45);
+        this.vibrate([60, 30, 60]);
+      },
+      win() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((n, i) =>
+          setTimeout(() => this.play(n, 'triangle', 0.24, 0.16), i * 100)
+        );
+        this.vibrate([50, 50, 100]);
+      },
+      lose() {
+        [330, 293.66, 261.63, 196].forEach((n, i) =>
+          setTimeout(() => this.play(n, 'sawtooth', 0.25, 0.14), i * 130)
+        );
+        this.vibrate(140);
+      }
+    };
+
+    function toggleSound() {
+      AudioFX.muted = !AudioFX.muted;
+      document.getElementById('soundIcon').textContent = AudioFX.muted ? '🔇' : '🔊';
+      if (!AudioFX.muted) AudioFX.tap();
+    }
+
+    function notifyToast(msg) {
+      const banner = document.getElementById('toastBanner');
+      document.getElementById('toastMessage').textContent = msg;
+      banner.classList.remove('opacity-0', 'translate-y-3');
+      clearTimeout(window._toastTimeout);
+      window._toastTimeout = setTimeout(() => {
+        banner.classList.add('opacity-0', 'translate-y-3');
+      }, 2500);
+    }
+
+    // =========================================================================
+    // 2. ДАННЫЕ СМАРТФОНОВ, АПГРЕЙДОВ, РАСХОДНИКОВ И 7 БОССОВ
+    // =========================================================================
+    const SMARTPHONES = {
+      poco_x7_pro: {
+        id: 'poco_x7_pro',
+        name: 'Poco X7 Pro',
+        roleTag: 'БЕРСЕРК',
+        price: 0,
+        maxHp: 120,
+        baseDmg: 24,
+        antutuBase: 1650000,
+        gameMult: 1.25,
+        chargeGain: 36,
+        heatGainMult: 1.15,
+        bodyColor: '#1e293b',
+        accentColor: '#f59e0b',
+        screenColor: '#451a03',
+        perk: '+25% урон в категории Игры'
+      },
+      oneplus_ace_6t: {
+        id: 'oneplus_ace_6t',
+        name: 'OnePlus Ace 6T',
+        roleTag: 'СПРИНТЕР',
+        price: 0,
+        maxHp: 130,
+        baseDmg: 23,
+        antutuBase: 1720000,
+        gameMult: 1.12,
+        chargeGain: 48,
+        heatGainMult: 0.75,
+        bodyColor: '#1e293b',
+        accentColor: '#06b6d4',
+        screenColor: '#083344',
+        perk: '+48% зарядки и -25% нагрева'
+      },
+      xiaomi_15_ultra: {
+        id: 'xiaomi_15_ultra',
+        name: 'Xiaomi 15 Ultra',
+        roleTag: 'LEICA ULTRA',
+        price: 450,
+        maxHp: 165,
+        baseDmg: 31,
+        antutuBase: 2680000,
+        gameMult: 1.28,
+        chargeGain: 46,
+        heatGainMult: 0.88,
+        bodyColor: '#27272a',
+        accentColor: '#fb923c',
+        screenColor: '#2c1810',
+        perk: 'Оптика Leica: +28% урон в Играх'
+      },
+      iphone_17_pro_max: {
+        id: 'iphone_17_pro_max',
+        name: 'iPhone 17 Pro Max',
+        roleTag: '17 PRO MAX',
+        price: 750,
+        maxHp: 185,
+        baseDmg: 35,
+        antutuBase: 2950000,
+        gameMult: 1.22,
+        chargeGain: 48,
+        heatGainMult: 0.82,
+        bodyColor: '#334155',
+        accentColor: '#e2e8f0',
+        screenColor: '#1e1b4b',
+        perk: 'Титановый корпус: высокий HP и стабильность'
+      },
+      samsung_s26_ultra: {
+        id: 'samsung_s26_ultra',
+        name: 'Samsung Galaxy S26 Ultra',
+        roleTag: 'S26 ULTRA',
+        price: 1100,
+        maxHp: 210,
+        baseDmg: 40,
+        antutuBase: 3250000,
+        gameMult: 1.32,
+        chargeGain: 52,
+        heatGainMult: 0.62,
+        bodyColor: '#1e293b',
+        accentColor: '#38bdf8',
+        screenColor: '#0c243c',
+        perk: 'Ультра-охлаждение: -38% нагрева'
+      },
+      rog_phone_9_pro: {
+        id: 'rog_phone_9_pro',
+        name: 'ASUS ROG Phone 9 Pro',
+        roleTag: 'ROG 9 PRO',
+        price: 1550,
+        maxHp: 240,
+        baseDmg: 46,
+        antutuBase: 3650000,
+        gameMult: 1.45,
+        chargeGain: 58,
+        heatGainMult: 0.52,
+        bodyColor: '#18181b',
+        accentColor: '#f43f5e',
+        screenColor: '#310b19',
+        perk: 'X-Mode: максимальный урон и криты'
+      }
+    };
+
+    const UPGRADE_ITEMS = [
+      { id: 'cooler', name: 'Кулер на спинку', icon: '❄️', desc: 'Снижает нагрев и даёт +120 000 AnTuTu за уровень', basePrice: 120, maxLv: 5 },
+      { id: 'cooling', name: 'Охлаждение (испарительная камера)', icon: '🧊', desc: 'Добавляет +18 HP и +65 000 AnTuTu за уровень', basePrice: 110, maxLv: 5 },
+      { id: 'charger', name: 'Быстрая зарядка 120W', icon: '⚡', desc: 'Усиливает восстановление заряда (+8% за уровень)', basePrice: 100, maxLv: 5 },
+      { id: 'firmware', name: 'Прошивка (оптимизация)', icon: '🚀', desc: 'Повышает базовый урон (+4) и +150 000 AnTuTu', basePrice: 140, maxLv: 5 }
+    ];
+
+    const BATTLE_CONSUMABLES = [
+      { id: 'powerbank', name: 'Пауэрбанк 30 000 мАч', icon: '🔋', price: 60, desc: '+50% заряда батареи в бою' },
+      { id: 'cooler_spray', name: 'Крио-спрей', icon: '❄️', price: 55, desc: 'Сбрасывает нагрев до 28°C' },
+      { id: 'clean_apk', name: 'Чистый APK', icon: '🧹', price: 70, desc: 'Снимает дебаффы и ломает щит врага' }
+    ];
+
+    const BOSSES = [
+      {
+        id: 'posh',
+        order: 1,
+        name: 'Пош',
+        phoneName: 'Старый телефон',
+        hp: 105,
+        dmg: 14,
+        reward: 130,
+        antutu: 185000,
+        color: '#a855f7',
+        screenColor: '#18181b',
+        tag: '32GB LAG',
+        isOld: true,
+        s1Label: '🔋 Батарея', s1Val: '15 мин', s1Pct: 20,
+        s2Label: '📦 Кэш ТГ', s2Val: '32 ГБ', s2Pct: 95,
+        styleDesc: 'Бьёт корпусом-орехоколом и забивает память кэшем.'
+      },
+      {
+        id: 'roma',
+        order: 2,
+        name: 'Рома',
+        phoneName: 'Средний Android',
+        hp: 135,
+        dmg: 18,
+        reward: 190,
+        antutu: 690000,
+        color: '#22c55e',
+        screenColor: '#052e16',
+        tag: 'MID-RANGE',
+        s1Label: '🔋 Эконом', s1Val: '60 Гц', s1Pct: 55,
+        s2Label: '⚙️ Графика', s2Val: 'Средняя', s2Pct: 60,
+        styleDesc: 'Включает энергосбережение и высасывает заряд.'
+      },
+      {
+        id: 'motya',
+        order: 3,
+        name: 'Мотя',
+        phoneName: 'iPhone 11',
+        hp: 165,
+        dmg: 22,
+        reward: 260,
+        antutu: 880000,
+        color: '#fde047',
+        screenColor: '#422006',
+        tag: 'IPHONE 11',
+        s1Label: '🖥️ Дисплей', s1Val: 'IPS 60Hz', s1Pct: 45,
+        s2Label: '🔌 Зарядка', s2Val: 'Медленно', s2Pct: 35,
+        styleDesc: 'Атакует ностальгией и сужает зону крита.'
+      },
+      {
+        id: 'saveliy',
+        order: 4,
+        name: 'Савелий',
+        phoneName: 'Samsung S23 Ultra',
+        hp: 205,
+        dmg: 26,
+        reward: 350,
+        antutu: 1520000,
+        color: '#38bdf8',
+        screenColor: '#082f49',
+        tag: 'S23 ULTRA',
+        s1Label: '🔭 Зум', s1Val: '100x', s1Pct: 90,
+        s2Label: '✒️ Стилус', s2Val: 'S-Pen', s2Pct: 85,
+        styleDesc: 'Жжёт 100x зумом с нагревом и бьёт стилусом.'
+      },
+      {
+        id: 'zakhar',
+        order: 5,
+        name: 'Захар',
+        phoneName: 'iPhone 15 Pro',
+        hp: 245,
+        dmg: 30,
+        reward: 460,
+        antutu: 1680000,
+        color: '#cbd5e1',
+        screenColor: '#1e293b',
+        tag: '15 PRO',
+        s1Label: '🛡️ Рамка', s1Val: 'Титан', s1Pct: 88,
+        s2Label: '🏝️ Островок', s2Val: 'Dynamic', s2Pct: 80,
+        styleDesc: 'Слепит вспышкой и давит титановым корпусом.'
+      },
+      {
+        id: 'nikita',
+        order: 6,
+        name: 'Никита',
+        phoneName: 'Huawei Pura 80',
+        hp: 290,
+        dmg: 34,
+        reward: 600,
+        antutu: 1450000,
+        color: '#f43f5e',
+        screenColor: '#3b0722',
+        tag: 'PURA 80',
+        isNikita: true,
+        s1Label: '📷 Объектив', s1Val: 'Выдвинут', s1Pct: 100,
+        s2Label: '🧩 Сервисы', s2Val: 'Костыли', s2Pct: 70,
+        styleDesc: 'Выдвигает объектив и ставит щит из костылей.'
+      },
+      {
+        id: 'kirmil',
+        order: 7,
+        name: 'Кирмил',
+        phoneName: 'Кастом Франкенштейн 9000',
+        hp: 360,
+        dmg: 40,
+        reward: 1000,
+        antutu: 3150000,
+        color: '#ec4899',
+        screenColor: '#2e0219',
+        tag: 'FINAL BOSS',
+        isFinal: true,
+        s1Label: '☢️ Разгон', s1Val: '4.8 ГГц', s1Pct: 100,
+        s2Label: '🧊 Азот', s2Val: 'Крио', s2Pct: 100,
+        styleDesc: 'Финальный босс: разогнанный чип, щит и мощный урон.'
+      }
+    ];
+
+    // =========================================================================
+    // 3. СОСТОЯНИЕ ИГРОКА И СОХРАНЕНИЕ В localStorage
+    // =========================================================================
+    const STORAGE_KEY = 'flagship_battle_2_0_save';
+
+    let state = {
+      heroKey: 'donk',
+      heroName: 'Донк',
+      equippedPhoneId: 'poco_x7_pro',
+      ownedPhones: ['poco_x7_pro'],
+      coins: 120,
+      unlockedBossIdx: 0,
+      defeatedBossIds: [],
+      upgrades: { cooler: 0, cooling: 0, charger: 0, firmware: 0 },
+      items: { powerbank: 1, cooler_spray: 1, clean_apk: 1 },
+      bestAntutu: 1650000
+    };
+
+    function persistSave() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {}
+    }
+
+    function inspectSavedGame() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.heroName) {
+          const ph = SMARTPHONES[parsed.equippedPhoneId]?.name || 'Смартфон';
+          document.getElementById('savedGameSummary').textContent =
+            `${parsed.heroName} • ${ph} • ${parsed.coins} ₽ • Боссов: ${parsed.defeatedBossIds?.length || 0}/7`;
+          document.getElementById('savedGameBanner').classList.remove('hidden');
+        }
+      } catch (err) {}
+    }
+
+    function continueSavedGame() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        state = { ...state, ...JSON.parse(raw) };
+        AudioFX.win();
+        openHub('bosses');
+      } catch (err) {}
+    }
+
+    function resetProgressData() {
+      AudioFX.tap();
+      try { localStorage.removeItem(STORAGE_KEY); } catch (err) {}
+      document.getElementById('savedGameBanner').classList.add('hidden');
+      document.getElementById('hubNav').classList.add('hidden');
+      document.getElementById('hubNav').classList.remove('grid');
+      ['hub-bosses', 'hub-shop', 'hub-antutu', 'hub-online', 'arenaScreen', 'battleEndScreen'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById('heroSelectScreen').classList.remove('hidden');
+      drawHeroPortraits();
+      notifyToast('🗑️ Сохранение сброшено!');
+    }
+
+    function selectStartingHero(key) {
+      AudioFX.coin();
+      const isDonk = key === 'donk';
+      const startPhone = isDonk ? 'poco_x7_pro' : 'oneplus_ace_6t';
+      state = {
+        heroKey: key,
+        heroName: isDonk ? 'Донк' : 'Егор',
+        equippedPhoneId: startPhone,
+        ownedPhones: [startPhone],
+        coins: 140,
+        unlockedBossIdx: 0,
+        defeatedBossIds: [],
+        upgrades: { cooler: 0, cooling: 0, charger: 0, firmware: 0 },
+        items: { powerbank: 1, cooler_spray: 1, clean_apk: 1 },
+        bestAntutu: SMARTPHONES[startPhone].antutuBase
+      };
+      persistSave();
+      openHub('bosses');
+    }
+
+    function getPlayerStats() {
+      const phone = SMARTPHONES[state.equippedPhoneId] || SMARTPHONES.poco_x7_pro;
+      const u = state.upgrades;
+      const maxHp = phone.maxHp + (u.cooling || 0) * 18;
+      const baseDmg = phone.baseDmg + (u.firmware || 0) * 4;
+      const chargeGain = phone.chargeGain + (u.charger || 0) * 8;
+      const heatGainMult = Math.max(0.25, phone.heatGainMult * Math.pow(0.88, u.cooler || 0));
+      const antutuScore = Math.round(
+        phone.antutuBase +
+        (u.cooler || 0) * 120000 +
+        (u.firmware || 0) * 150000 +
+        (u.cooling || 0) * 65000 +
+        (u.charger || 0) * 45000
+      );
+      return { phone, maxHp, baseDmg, chargeGain, heatGainMult, antutuScore };
+    }
+
+    function refreshHeaderStats() {
+      const st = getPlayerStats();
+      document.getElementById('walletPill').classList.remove('hidden');
+      document.getElementById('walletPill').classList.add('flex');
+      document.getElementById('coinsDisplay').textContent = `${state.coins} ₽`;
+      document.getElementById('antutuHeaderDisplay').textContent = st.antutuScore.toLocaleString('ru-RU');
+      document.getElementById('headerSubtitle').textContent =
+        `${state.heroName} • ${st.phone.name} (HP: ${st.maxHp} | Урон: ${st.baseDmg})`;
+    }
+
+    function openHub(tab = 'bosses') {
+      document.getElementById('heroSelectScreen').classList.add('hidden');
+      document.getElementById('hubNav').classList.remove('hidden');
+      document.getElementById('hubNav').classList.add('grid');
+      refreshHeaderStats();
+      switchHubTab(tab);
+    }
+
+    function switchHubTab(tab) {
+      AudioFX.tap();
+      ['bosses', 'shop', 'antutu', 'online'].forEach(id => {
+        const sec = document.getElementById(`hub-${id}`);
+        const btn = document.getElementById(`tabBtn-${id}`);
+        if (id === tab) {
+          sec.classList.remove('hidden');
+          btn.className = 'btn-game py-2.5 px-2 rounded-xl font-extrabold text-xs sm:text-sm bg-sky-400 text-slate-950 shadow cursor-pointer';
+        } else {
+          sec.classList.add('hidden');
+          btn.className = 'btn-game py-2.5 px-2 rounded-xl font-extrabold text-xs sm:text-sm glass-card text-slate-200 hover:text-white cursor-pointer';
+        }
+      });
+
+      if (tab === 'bosses') renderBossesTab();
+      if (tab === 'shop') renderShopTab();
+      if (tab === 'antutu') renderAntutuTab();
+    }
+
+    // =========================================================================
+    // 4. ПОРТРЕТЫ НА CANVAS ДЛЯ СТАРТОВОГО ЭКРАНА
+    // =========================================================================
+    function drawSinglePortrait(canvasId, accentColor, screenColor, tag) {
+      const cvs = document.getElementById(canvasId);
+      if (!cvs) return;
+      const ctx = cvs.getContext('2d');
+      cvs.width = 128;
+      cvs.height = 192;
+      ctx.clearRect(0, 0, 128, 192);
+
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(0, 0, 128, 192);
+
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = accentColor;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(22, 18, 84, 156, 16);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = screenColor;
+      ctx.beginPath();
+      ctx.roundRect(29, 26, 70, 140, 11);
+      ctx.fill();
+
+      // Глаза и улыбка
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(49, 86, 6, 0, Math.PI * 2);
+      ctx.arc(79, 86, 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(64, 102, 12, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+
+      ctx.fillStyle = accentColor;
+      ctx.font = '800 10px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(tag, 64, 152);
+    }
+
+    function drawHeroPortraits() {
+      drawSinglePortrait('portraitDonk', '#f59e0b', '#451a03', 'POCO X7');
+      drawSinglePortrait('portraitEgor', '#06b6d4', '#083344', 'ACE 6T');
+    }
+
+    // =========================================================================
+    // 5. ВКЛАДКА БОССОВ И МАГАЗИНА
+    // =========================================================================
+    function renderBossesTab() {
+      const container = document.getElementById('bossesGrid');
+      container.innerHTML = BOSSES.map((b, idx) => {
+        const isUnlocked = idx <= state.unlockedBossIdx;
+        const isDefeated = state.defeatedBossIds.includes(b.id);
+        return `
+          <div class="rounded-2xl p-4 bg-slate-900/90 border ${isDefeated ? 'border-emerald-500/45' : isUnlocked ? 'border-amber-400/50' : 'border-slate-800 opacity-60'} flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="px-2 py-0.5 rounded bg-slate-800 text-[11px] font-extrabold text-slate-300">БОСС ${b.order}/7</span>
+                ${isDefeated
+                  ? '<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[11px] font-bold">✅ ПОБЕЖДЁН</span>'
+                  : isUnlocked
+                    ? '<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[11px] font-bold">⚔️ ОТКРЫТ</span>'
+                    : '<span class="px-2 py-0.5 rounded bg-slate-800 text-slate-500 text-[11px] font-bold">🔒 ЗАКРЫТ</span>'
+                }
+              </div>
+              <h3 class="text-base sm:text-lg font-black text-white">${b.name}</h3>
+              <div class="text-xs font-bold mb-1" style="color:${b.color}">${b.phoneName}</div>
+              <p class="text-[11px] text-slate-400 mb-3">${b.styleDesc}</p>
+              <div class="grid grid-cols-3 gap-1 text-[11px] mono bg-slate-950/75 p-2 rounded-xl border border-slate-800 mb-3">
+                <div><span class="text-slate-500 block">HP</span><span class="text-rose-400 font-bold">${b.hp}</span></div>
+                <div><span class="text-slate-500 block">AnTuTu</span><span class="text-cyan-300 font-bold">${(b.antutu / 1000000).toFixed(2)}M</span></div>
+                <div><span class="text-slate-500 block">Награда</span><span class="text-amber-300 font-bold">+${b.reward}₽</span></div>
+              </div>
+            </div>
+            <button ${!isUnlocked ? 'disabled' : ''} onclick="startBossFight(${idx})"
+              class="btn-game w-full py-2.5 rounded-xl font-black text-xs sm:text-sm cursor-pointer ${
+                isUnlocked ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950' : 'bg-slate-800 text-slate-500'
+              }">
+              ${isUnlocked ? (isDefeated ? '⚔️ СРАЗИТЬСЯ СНОВА' : '⚔️ В БОЙ') : '🔒 СНАЧАЛА ПОБЕДИ ПРОШЛОГО'}
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderShopTab() {
+      refreshHeaderStats();
+
+      document.getElementById('upgradesShopGrid').innerHTML = UPGRADE_ITEMS.map(u => {
+        const lv = state.upgrades[u.id] || 0;
+        const max = lv >= u.maxLv;
+        const price = Math.round(u.basePrice * Math.pow(1.45, lv));
+        return `
+          <div class="rounded-2xl p-3.5 bg-slate-900/90 border border-slate-700/80 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-2xl">${u.icon}</span>
+                <span class="mono text-xs font-extrabold px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300">Ур. ${lv}/${u.maxLv}</span>
+              </div>
+              <h4 class="font-extrabold text-sm text-white">${u.name}</h4>
+              <p class="text-[11px] text-slate-400 mt-1 mb-3">${u.desc}</p>
+            </div>
+            <button ${max || state.coins < price ? 'disabled' : ''} onclick="purchaseUpgrade('${u.id}', ${price})"
+              class="btn-game w-full py-2 rounded-xl font-black text-xs cursor-pointer ${
+                max ? 'bg-emerald-500/20 text-emerald-300' : 'bg-cyan-400 text-slate-950'
+              }">
+              ${max ? 'МАКС. УРОВЕНЬ' : `Купить за ${price} ₽`}
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('itemsShopGrid').innerHTML = BATTLE_CONSUMABLES.map(c => {
+        const owned = state.items[c.id] || 0;
+        return `
+          <div class="rounded-2xl p-3 bg-slate-900/90 border border-slate-700/80 flex items-center justify-between gap-2">
+            <div>
+              <div class="font-extrabold text-xs sm:text-sm text-white">${c.icon} ${c.name} <span class="mono text-amber-300">(x${owned})</span></div>
+              <div class="text-[11px] text-slate-400">${c.desc}</div>
+            </div>
+            <button ${state.coins < c.price ? 'disabled' : ''} onclick="purchaseConsumable('${c.id}', ${c.price})"
+              class="btn-game shrink-0 px-3 py-2 rounded-xl bg-amber-400 text-slate-950 font-black text-xs cursor-pointer">
+              ${c.price} ₽
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      const shopPhones = Object.values(SMARTPHONES).filter(p => p.price > 0);
+      document.getElementById('phonesShopGrid').innerHTML = shopPhones.map(p => {
+        const isOwned = state.ownedPhones.includes(p.id);
+        const isEquipped = state.equippedPhoneId === p.id;
+        return `
+          <div class="rounded-2xl p-4 bg-gradient-to-b from-slate-900 to-slate-950 border-2 ${isEquipped ? 'border-emerald-400' : 'border-slate-700'} flex flex-col justify-between">
+            <div>
+              <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-slate-800" style="color:${p.accentColor}">${p.roleTag}</span>
+              <h4 class="text-base font-black text-white mt-1.5">${p.name}</h4>
+              <p class="text-[11px] text-slate-300 mt-1 mb-2.5">${p.perk}</p>
+              <div class="space-y-1 text-[11px] mono bg-slate-950 p-2.5 rounded-xl border border-slate-800 mb-3">
+                <div class="flex justify-between"><span class="text-slate-400">HP:</span><span class="text-emerald-400 font-bold">${p.maxHp}</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Урон:</span><span class="text-amber-300 font-bold">${p.baseDmg}</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">AnTuTu:</span><span class="text-cyan-300 font-bold">${(p.antutuBase / 1000000).toFixed(2)}M</span></div>
+              </div>
+            </div>
+            ${isEquipped
+              ? `<button disabled class="w-full py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-black text-xs">✅ ВЫБРАН</button>`
+              : isOwned
+                ? `<button onclick="equipPhoneById('${p.id}')" class="btn-game w-full py-2.5 rounded-xl bg-sky-400 text-slate-950 font-black text-xs cursor-pointer">ЭКИПИРОВАТЬ</button>`
+                : `<button ${state.coins < p.price ? 'disabled' : ''} onclick="purchasePhoneById('${p.id}')" class="btn-game w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-xs cursor-pointer">КУПИТЬ • ${p.price} ₽</button>`
+            }
+          </div>
+        `;
+      }).join('');
+    }
+
+    function purchaseUpgrade(id, price) {
+      if (state.coins < price) return;
+      state.coins -= price;
+      state.upgrades[id] = (state.upgrades[id] || 0) + 1;
+      AudioFX.coin();
+      persistSave();
+      renderShopTab();
+      notifyToast('🔧 Апгрейд установлен!');
+    }
+
+    function purchaseConsumable(id, price) {
+      if (state.coins < price) return;
+      state.coins -= price;
+      state.items[id] = (state.items[id] || 0) + 1;
+      AudioFX.coin();
+      persistSave();
+      renderShopTab();
+      notifyToast('🎒 Предмет куплен!');
+    }
+
+    function purchasePhoneById(id) {
+      const p = SMARTPHONES[id];
+      if (!p || state.coins < p.price) return;
+      state.coins -= p.price;
+      state.ownedPhones.push(id);
+      state.equippedPhoneId = id;
+      AudioFX.win();
+      persistSave();
+      renderShopTab();
+      notifyToast(`📱 Новый смартфон: ${p.name}!`);
+    }
+
+    function equipPhoneById(id) {
+      state.equippedPhoneId = id;
+      AudioFX.tap();
+      persistSave();
+      renderShopTab();
+      notifyToast(`📱 Экипирован ${SMARTPHONES[id].name}`);
+    }
+
+    // =========================================================================
+    // 6. ТЕСТ ANTUTU НА CANVAS
+    // =========================================================================
+    let benchRunning = false;
+    let benchRaf = null;
+
+    function renderAntutuTab() {
+      const st = getPlayerStats();
+      document.getElementById('antutuActivePhoneLabel').textContent =
+        `Девайс: ${st.phone.name} • Кулер Ур.${state.upgrades.cooler || 0} • Прошивка Ур.${state.upgrades.firmware || 0}`;
+
+      const table = [
+        { name: `⭐ ТЫ (${st.phone.name})`, score: st.antutuScore, isPlayer: true },
+        ...BOSSES.map(b => ({ name: `${b.name} (${b.phoneName})`, score: b.antutu, isPlayer: false }))
+      ].sort((a, b) => b.score - a.score);
+
+      document.getElementById('antutuRankList').innerHTML = table.map((row, idx) => `
+        <div class="flex items-center justify-between p-2 rounded-xl ${row.isPlayer ? 'bg-amber-500/20 border border-amber-400/50 text-amber-200 font-bold' : 'bg-slate-950/75 text-slate-300'}">
+          <span class="truncate pr-2">#${idx + 1} ${row.name}</span>
+          <span class="shrink-0 text-cyan-300">${row.score.toLocaleString('ru-RU')}</span>
+        </div>
+      `).join('');
+
+      drawAntutuStandby();
+    }
+
+    function drawAntutuStandby() {
+      const cvs = document.getElementById('antutuBenchmarkCanvas');
+      if (!cvs || !cvs.parentElement) return;
+      const rect = cvs.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      cvs.width = rect.width * dpr;
+      cvs.height = rect.height * dpr;
+      const ctx = cvs.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      ctx.fillStyle = '#060a13';
+      ctx.fillRect(0, 0, rect.width, rect.height);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+      ctx.font = '800 18px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('НАЖМИ «ЗАПУСТИТЬ ТЕСТ» ДЛЯ ПРОВЕРКИ FPS И БАЛЛОВ', rect.width / 2, rect.height / 2);
+    }
+
+    function runAntutuTest() {
+      if (benchRunning) return;
+      AudioFX.tap();
+      benchRunning = true;
+      document.getElementById('runBenchmarkBtn').disabled = true;
+      document.getElementById('antutuSummaryOverlay').classList.add('hidden');
+
+      const cvs = document.getElementById('antutuBenchmarkCanvas');
+      const rect = cvs.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      cvs.width = rect.width * dpr;
+      cvs.height = rect.height * dpr;
+      const ctx = cvs.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const st = getPlayerStats();
+      const phases = ['CPU ТЕСТ', 'GPU 3D СЦЕНА', 'ПАМЯТЬ UFS', 'ИНТЕРФЕЙС UX'];
+      let prog = 0;
+
+      function frame() {
+        prog += 0.8;
+        const pct = Math.min(100, prog);
+        const W = rect.width;
+        const H = rect.height;
+
+        ctx.fillStyle = '#060a13';
+        ctx.fillRect(0, 0, W, H);
+
+        const cx = W * 0.5;
+        const cy = H * 0.48;
+        const rad = Math.min(W, H) * 0.25;
+        const t = pct * 0.13;
+
+        for (let i = 0; i < 36; i++) {
+          const ang = (i / 36) * Math.PI * 2 + t;
+          const px = cx + Math.cos(ang) * rad;
+          const py = cy + Math.sin(ang * 1.4) * (rad * 0.65);
+          ctx.fillStyle = i % 2 === 0 ? '#38bdf8' : '#f59e0b';
+          ctx.beginPath();
+          ctx.arc(px, py, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        const pIdx = Math.min(3, Math.floor(pct / 25));
+        const fps = Math.min(120, Math.round(48 + (st.antutuScore / 3650000) * 72 + Math.cos(t * 2) * 3));
+        const curScore = Math.round((pct / 100) * st.antutuScore);
+
+        ctx.fillStyle = '#fde047';
+        ctx.font = '800 12px "JetBrains Mono", monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(`ЭТАП: ${phases[pIdx]}`, 14, 26);
+
+        ctx.fillStyle = '#34d399';
+        ctx.textAlign = 'right';
+        ctx.fillText(`${fps} FPS • ${Math.round(pct)}%`, W - 14, 26);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 26px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(curScore.toLocaleString('ru-RU'), cx, cy + 9);
+
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(14, H - 22, W - 28, 9);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(14, H - 22, (W - 28) * (pct / 100), 9);
+
+        if (pct < 100) {
+          benchRaf = requestAnimationFrame(frame);
+        } else {
+          benchRunning = false;
+          document.getElementById('runBenchmarkBtn').disabled = false;
+          showAntutuResult(st.antutuScore);
+        }
+      }
+
+      benchRaf = requestAnimationFrame(frame);
+    }
+
+    function showAntutuResult(score) {
+      AudioFX.win();
+      const cpu = Math.round(score * 0.28);
+      const gpu = Math.round(score * 0.36);
+      const mem = Math.round(score * 0.19);
+      const ux = score - cpu - gpu - mem;
+
+      const beatenBosses = BOSSES.filter(b => score >= b.antutu).length;
+      document.getElementById('antutuScoreBig').textContent = score.toLocaleString('ru-RU');
+      document.getElementById('antutuPlaceBadge').textContent = `ОБХОДИТ БОССОВ ПО БАЛЛАМ: ${beatenBosses}/7`;
+      document.getElementById('antutuBreakdownGrid').innerHTML = `
+        <div><span class="text-slate-400 block">CPU</span><span class="text-amber-300 font-bold">${cpu.toLocaleString()}</span></div>
+        <div><span class="text-slate-400 block">GPU</span><span class="text-cyan-300 font-bold">${gpu.toLocaleString()}</span></div>
+        <div><span class="text-slate-400 block">MEM</span><span class="text-purple-300 font-bold">${mem.toLocaleString()}</span></div>
+        <div><span class="text-slate-400 block">UX</span><span class="text-emerald-300 font-bold">${ux.toLocaleString()}</span></div>
+      `;
+
+      if (score > (state.bestAntutu || 0)) {
+        state.bestAntutu = score;
+        state.coins += 100;
+        document.getElementById('antutuBonusLabel').textContent = '🎉 Новый рекорд! +100 ₽';
+      } else {
+        state.coins += 25;
+        document.getElementById('antutuBonusLabel').textContent = '✅ Тест пройден! +25 ₽';
+      }
+
+      persistSave();
+      refreshHeaderStats();
+      renderAntutuTab();
+      document.getElementById('antutuSummaryOverlay').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // 7. ОНЛАЙН-РЕЖИМ (КОД КОМНАТЫ И СПАРРИНГ 1 НА 1)
+    // =========================================================================
+    let onlineMode = {
+      active: false,
+      roomCode: null
+    };
+
+    function createOnlineRoom() {
+      AudioFX.tap();
+      const code = 'MOG-' + Math.floor(1000 + Math.random() * 9000);
+      onlineMode.roomCode = code;
+      document.getElementById('roomCodeCard').classList.remove('hidden');
+      document.getElementById('generatedRoomCode').textContent = code;
+      document.getElementById('onlineStatusPill').textContent = `🟡 Комната ${code}`;
+      notifyToast(`🔑 Создан код ${code}`);
+    }
+
+    function copyRoomCodeText() {
+      const code = document.getElementById('generatedRoomCode').textContent;
+      const ta = document.createElement('textarea');
+      ta.value = code;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (err) {}
+      document.body.removeChild(ta);
+      AudioFX.coin();
+      notifyToast(`📋 Код ${code} скопирован!`);
+    }
+
+    function joinOnlineRoom() {
+      AudioFX.tap();
+      let code = document.getElementById('joinCodeInput').value.trim().toUpperCase();
+      if (!code) {
+        notifyToast('⚠️ Введи код комнаты!');
+        return;
+      }
+      if (!code.startsWith('MOG-')) code = 'MOG-' + code;
+      onlineMode.roomCode = code;
+      startQuickSparring(code);
+    }
+
+    function startQuickSparring(customCode = null) {
+      AudioFX.tap();
+      onlineMode.active = true;
+      const st = getPlayerStats();
+      const rivals = [
+        { name: 'Артём_120FPS', phone: SMARTPHONES.xiaomi_15_ultra },
+        { name: 'Макс_Титан', phone: SMARTPHONES.iphone_17_pro_max },
+        { name: 'Влад_Ультра', phone: SMARTPHONES.samsung_s26_ultra },
+        { name: 'Денис_ROG', phone: SMARTPHONES.rog_phone_9_pro }
+      ];
+      const pick = rivals[Math.floor(Math.random() * rivals.length)];
+      const enemy = {
+        id: 'online_rival',
+        name: pick.name,
+        phoneName: pick.phone.name,
+        hp: Math.round(st.maxHp * 1.05),
+        maxHp: Math.round(st.maxHp * 1.05),
+        dmg: Math.round(st.baseDmg * 0.92),
+        reward: 220,
+        color: pick.phone.accentColor,
+        screenColor: pick.phone.screenColor,
+        tag: pick.phone.roleTag,
+        s1Label: '🌐 Пинг', s1Val: '19 мс', s1Pct: 95,
+        s2Label: '📶 Связь', s2Val: 'Онлайн', s2Pct: 90,
+        shield: 0
+      };
+      const tag = customCode ? `🌐 ОНЛАЙН • КОМНАТА ${customCode}` : '🌐 БЫСТРЫЙ СПАРРИНГ 1 НА 1';
+      enterBattleArena(enemy, tag, -1);
+    }
+
+    // =========================================================================
+    // 8. ПОШАГОВЫЙ БОЙ, ШКАЛА ТАЙМИНГА И 2D АРЕНА
+    // =========================================================================
+    const battle = {
+      active: false,
+      bossIdx: -1,
+      phase: 'player', // 'player' | 'timing' | 'animating'
+      selectedCategory: 0,
+      player: null,
+      enemy: null,
+      debuffs: { lag: 0, blind: 0 },
+      stats: { megaMogs: 0, dmgDealt: 0 },
+      timing: { pos: 0, dir: 1, speed: 1.7, critStart: 43, critWidth: 14, raf: null },
+      fx: { t: 0, shake: 0, pShift: 0, eShift: 0, lensScale: 1, flash: null, flashA: 0, sparks: [], popups: [] }
+    };
+
+    function startBossFight(idx) {
+      AudioFX.tap();
+      onlineMode.active = false;
+      const bData = BOSSES[idx];
+      const enemy = {
+        ...bData,
+        maxHp: bData.hp,
+        shield: (bData.id === 'nikita' || bData.id === 'kirmil') ? 1 : 0
+      };
+      enterBattleArena(enemy, `БОСС ${bData.order}/7 • НАГРАДА +${bData.reward} ₽`, idx);
+    }
+
+    function enterBattleArena(enemy, modeTag, bossIdx) {
+      const st = getPlayerStats();
+      battle.active = true;
+      battle.bossIdx = bossIdx;
+      battle.phase = 'player';
+      battle.enemy = enemy;
+      battle.player = {
+        name: state.heroName,
+        phone: st.phone,
+        maxHp: st.maxHp,
+        hp: st.maxHp,
+        baseDmg: st.baseDmg,
+        chargeGain: st.chargeGain,
+        heatGainMult: st.heatGainMult,
+        battery: 100,
+        temp: 35
+      };
+      battle.debuffs = { lag: 0, blind: 0 };
+      battle.stats = { megaMogs: 0, dmgDealt: 0 };
+      battle.fx.sparks = [];
+      battle.fx.popups = [];
+
+      document.getElementById('hubNav').classList.add('hidden');
+      document.getElementById('hubNav').classList.remove('grid');
+      ['hub-bosses', 'hub-shop', 'hub-antutu', 'hub-online', 'battleEndScreen'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById('arenaScreen').classList.remove('hidden');
+      document.getElementById('arenaScreen').classList.add('flex');
+      document.getElementById('arenaModeTag').textContent = modeTag;
+
+      resizeBattleCanvas();
+      updateArenaHud();
+      toggleCategoryButtons(true);
+      writeArenaLog('⚔️', `Бой начался против ${enemy.name} (${enemy.phoneName})! Выбери категорию удара.`);
+    }
+
+    function leaveArenaToHub(tab = 'bosses') {
+      battle.active = false;
+      onlineMode.active = false;
+      cancelAnimationFrame(battle.timing.raf);
+      document.getElementById('timingBarOverlay').classList.add('hidden');
+      document.getElementById('arenaScreen').classList.add('hidden');
+      document.getElementById('arenaScreen').classList.remove('flex');
+      document.getElementById('battleEndScreen').classList.add('hidden');
+      openHub(tab);
+    }
+
+    function sendArenaReaction(text) {
+      AudioFX.tap();
+      addArenaPopup(text, 0.25, 0.24, '#fde047');
+    }
+
+    function consumeItemInBattle(itemId) {
+      if (battle.phase !== 'player') return;
+      if ((state.items[itemId] || 0) <= 0) {
+        notifyToast('🎒 Предмет закончился! Загляни в магазин.');
+        return;
+      }
+      state.items[itemId]--;
+      persistSave();
+      AudioFX.charge();
+
+      if (itemId === 'powerbank') {
+        battle.player.battery = Math.min(100, battle.player.battery + 50);
+        addArenaPopup('+50% 🔋', 0.25, 0.34, '#22d3ee');
+        writeArenaLog('🔋', 'Подключил Пауэрбанк 30 000 мАч! Заряд вырос на +50%!');
+      } else if (itemId === 'cooler_spray') {
+        battle.player.temp = 28;
+        addArenaPopup('28°C ❄️', 0.25, 0.34, '#38bdf8');
+        writeArenaLog('❄️', 'Охладил корпус Крио-спреем до 28°C!');
+      } else if (itemId === 'clean_apk') {
+        battle.debuffs.lag = 0;
+        battle.debuffs.blind = 0;
+        battle.enemy.shield = 0;
+        addArenaPopup('ЩИТ СНЯТ! 🧹', 0.5, 0.34, '#34d399');
+        writeArenaLog('🧹', 'Установил Чистый APK! Дебаффы сняты, щит врага сломан!');
+      }
+      updateArenaHud();
+    }
+
+    function chooseAttackCategory(catIdx) {
+      if (battle.phase !== 'player') return;
+      const energyCost = [20, 0, 15, 10][catIdx];
+      if (catIdx !== 1 && battle.player.battery < energyCost) {
+        AudioFX.enemyHit();
+        writeArenaLog('🪫', 'Не хватает заряда! Используй «⚡ Автономность и Зарядка» или Пауэрбанк.');
+        return;
+      }
+
+      AudioFX.tap();
+      battle.selectedCategory = catIdx;
+      battle.phase = 'timing';
+      toggleCategoryButtons(false);
+
+      const width = battle.debuffs.blind > 0 ? 8 : 14;
+      const start = 50 - width / 2;
+      battle.timing.critWidth = width;
+      battle.timing.critStart = start;
+      battle.timing.pos = 0;
+      battle.timing.dir = 1;
+      battle.timing.speed = battle.debuffs.lag > 0 ? 2.45 : 1.7;
+
+      const band = document.getElementById('timingCritBand');
+      band.style.left = `${start}%`;
+      band.style.width = `${width}%`;
+      document.getElementById('timingBarOverlay').classList.remove('hidden');
+
+      stepTimingPointer();
+    }
+
+    function stepTimingPointer() {
+      if (battle.phase !== 'timing') return;
+      battle.timing.pos += battle.timing.dir * battle.timing.speed;
+      if (battle.timing.pos >= 100) {
+        battle.timing.pos = 100;
+        battle.timing.dir = -1;
+      } else if (battle.timing.pos <= 0) {
+        battle.timing.pos = 0;
+        battle.timing.dir = 1;
+      }
+      document.getElementById('timingPointer').style.left = `calc(${battle.timing.pos}% - 4px)`;
+      battle.timing.raf = requestAnimationFrame(stepTimingPointer);
+    }
+
+    function lockTimingStrike() {
+      if (battle.phase !== 'timing') return;
+      cancelAnimationFrame(battle.timing.raf);
+      document.getElementById('timingBarOverlay').classList.add('hidden');
+
+      const p = battle.timing.pos;
+      const cStart = battle.timing.critStart;
+      const cEnd = cStart + battle.timing.critWidth;
+
+      let mult = 1.0;
+      let isMegaMog = false;
+      if (p >= cStart && p <= cEnd) {
+        mult = 1.5;
+        isMegaMog = true;
+        battle.stats.megaMogs++;
+      } else if (p >= 28 && p <= 72) {
+        mult = 1.15;
+      } else {
+        mult = 0.85;
+      }
+
+      applyPlayerStrike(battle.selectedCategory, mult, isMegaMog);
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && battle.phase === 'timing') {
+        e.preventDefault();
+        lockTimingStrike();
+      }
+    });
+    document.getElementById('timingTrackBox').addEventListener('click', lockTimingStrike);
+
+    function applyPlayerStrike(catIdx, mult, isMegaMog) {
+      battle.phase = 'animating';
+      const pl = battle.player;
+      const en = battle.enemy;
+      const thermalPenalty = pl.temp >= 78 ? 0.78 : 1.0;
+
+      battle.fx.pShift = 46;
+      setTimeout(() => { battle.fx.pShift = 0; }, 220);
+
+      let dmg = 0;
+      let icon = '⚔️';
+      let msg = '';
+
+      if (catIdx === 0) {
+        pl.battery = Math.max(0, pl.battery - 20);
+        pl.temp = Math.min(98, Math.round(pl.temp + 18 * pl.heatGainMult));
+        dmg = Math.round(pl.baseDmg * pl.phone.gameMult * mult * thermalPenalty);
+        icon = '🎮';
+        msg = `${pl.name} врубил 120 FPS и бенчмарк! Удар по ${en.name} на -${dmg} HP!`;
+        spawnSparks(0.75, 0.5, '#f59e0b', 20);
+      } else if (catIdx === 1) {
+        pl.battery = Math.min(100, pl.battery + pl.chargeGain);
+        pl.temp = Math.max(28, pl.temp - 16);
+        pl.hp = Math.min(pl.maxHp, pl.hp + 10);
+        dmg = Math.round(pl.baseDmg * 0.65 * mult);
+        icon = '⚡';
+        msg = `${pl.name} зарядил +${pl.chargeGain}% батареи, остудил корпус и ударил на -${dmg} HP!`;
+        AudioFX.charge();
+        spawnSparks(0.25, 0.5, '#22d3ee', 18);
+        addArenaPopup(`+${pl.chargeGain}% 🔋`, 0.25, 0.3, '#22d3ee');
+      } else if (catIdx === 2) {
+        pl.battery = Math.max(0, pl.battery - 15);
+        pl.temp = Math.min(98, Math.round(pl.temp + 6 * pl.heatGainMult));
+        battle.debuffs.lag = 0;
+        battle.debuffs.blind = 0;
+        let shieldBonus = 1.0;
+        if (en.shield > 0) {
+          en.shield = 0;
+          shieldBonus = 1.4;
+        }
+        dmg = Math.round(pl.baseDmg * 0.92 * shieldBonus * mult * thermalPenalty);
+        icon = '📦';
+        msg = `${pl.name} ударил чистой экосистемой (щит снят, дебаффы очищены) на -${dmg} HP!`;
+        spawnSparks(0.75, 0.5, '#34d399', 20);
+      } else {
+        pl.battery = Math.max(0, pl.battery - 10);
+        pl.temp = Math.min(98, Math.round(pl.temp + 5 * pl.heatGainMult));
+        dmg = Math.round(pl.baseDmg * 1.15 * mult * thermalPenalty);
+        icon = '🧾';
+        msg = `${pl.name} показал чек «Цена / Качество» и нанёс -${dmg} HP!`;
+        spawnSparks(0.75, 0.5, '#c084fc', 20);
+      }
+
+      if (en.shield > 0 && catIdx !== 2) {
+        dmg = Math.round(dmg * 0.55);
+      }
+
+      en.hp = Math.max(0, en.hp - dmg);
+      battle.stats.dmgDealt += dmg;
+
+      if (isMegaMog) {
+        AudioFX.megaMog();
+        battle.fx.shake = 14;
+        battle.fx.flash = '#fde047';
+        battle.fx.flashA = 0.25;
+        addArenaPopup(`МЕГА-МОГ! -${dmg}`, 0.75, 0.32, '#fde047');
+      } else {
+        if (catIdx !== 1) AudioFX.hit();
+        battle.fx.shake = 7;
+        addArenaPopup(`-${dmg} HP`, 0.75, 0.36, '#fb7185');
+      }
+
+      writeArenaLog(icon, msg);
+      updateArenaHud();
+
+      if (en.hp <= 0) {
+        setTimeout(() => finishBattle(true), 900);
+        return;
+      }
+
+      setTimeout(() => runEnemyTurn(), 1250);
+    }
+
+    function runEnemyTurn() {
+      const en = battle.enemy;
+      const pl = battle.player;
+
+      battle.fx.eShift = -46;
+      setTimeout(() => { battle.fx.eShift = 0; }, 220);
+
+      let dmg = en.dmg;
+      let icon = '👾';
+      let msg = '';
+      const r = Math.random();
+
+      if (en.id === 'posh') {
+        if (r < 0.45) {
+          dmg = Math.round(en.dmg * 0.85);
+          battle.debuffs.lag = 2;
+          icon = '📦';
+          msg = `Пош забил кэш на 32 ГБ! Шкала удара ускорена (-${dmg} HP).`;
+        } else {
+          dmg = Math.round(en.dmg * 1.15);
+          icon = '🔨';
+          msg = `Пош ударил неубиваемым корпусом (-${dmg} HP).`;
+        }
+      } else if (en.id === 'roma') {
+        if (r < 0.45) {
+          dmg = Math.round(en.dmg * 0.9);
+          pl.battery = Math.max(0, pl.battery - 16);
+          icon = '🔋';
+          msg = `Рома включил энергосбережение и забрал 16% заряда (-${dmg} HP).`;
+        } else {
+          icon = '⚙️';
+          msg = `Рома атаковал на средних настройках (-${dmg} HP).`;
+        }
+      } else if (en.id === 'motya') {
+        if (r < 0.45) {
+          battle.debuffs.blind = 2;
+          icon = '🍎';
+          msg = `Мотя кинул ностальгию по iPhone 11 — зона крита сужена (-${dmg} HP).`;
+        } else {
+          dmg = Math.round(en.dmg * 1.1);
+          icon = '📸';
+          msg = `Мотя снял кадр на двойную камеру iPhone 11 (-${dmg} HP).`;
+        }
+      } else if (en.id === 'saveliy') {
+        if (r < 0.45) {
+          dmg = Math.round(en.dmg * 1.15);
+          pl.temp = Math.min(98, pl.temp + 12);
+          icon = '🔭';
+          msg = `Савелий навёл 100x зум на Луну и нагрел тебя (+12°C, -${dmg} HP).`;
+        } else {
+          icon = '✒️';
+          msg = `Савелий провёл атаку стилусом S-Pen (-${dmg} HP).`;
+        }
+      } else if (en.id === 'zakhar') {
+        if (r < 0.45) {
+          battle.debuffs.blind = 2;
+          icon = '🏝️';
+          msg = `Захар закрыл обзор Dynamic Island (-${dmg} HP).`;
+        } else {
+          dmg = Math.round(en.dmg * 1.2);
+          icon = '🛡️';
+          msg = `Захар ударил титановым корпусом iPhone 15 Pro (-${dmg} HP).`;
+        }
+      } else if (en.id === 'nikita') {
+        if (r < 0.4 && en.shield === 0) {
+          en.shield = 1;
+          dmg = Math.round(en.dmg * 0.7);
+          icon = '🛡️';
+          msg = `Никита поставил щит из костылей! Сбей его «Экосистемой» (-${dmg} HP).`;
+        } else {
+          dmg = Math.round(en.dmg * 1.15);
+          battle.fx.lensScale = 1.6;
+          setTimeout(() => { battle.fx.lensScale = 1; }, 600);
+          icon = '📷';
+          msg = `Никита выдвинул объектив Pura 80 и ударил пафосом (-${dmg} HP).`;
+        }
+      } else if (en.id === 'kirmil') {
+        if (r < 0.45) {
+          dmg = Math.round(en.dmg * 1.2);
+          pl.temp = Math.min(98, pl.temp + 14);
+          icon = '☢️';
+          msg = `Кирмил разогнал чип до 4.8 ГГц! Жар и урон -${dmg} HP!`;
+        } else {
+          if (en.shield === 0) en.shield = 1;
+          icon = '🧊';
+          msg = `Кирмил подключил крио-охлаждение и контратаковал (-${dmg} HP).`;
+        }
+      } else {
+        dmg = Math.round(en.dmg * (0.9 + Math.random() * 0.3));
+        icon = '🌐';
+        msg = `${en.name} (${en.phoneName}) нанёс ответный удар на -${dmg} HP!`;
+      }
+
+      pl.hp = Math.max(0, pl.hp - dmg);
+      AudioFX.enemyHit();
+      battle.fx.shake = 10;
+      spawnSparks(0.25, 0.5, en.color, 18);
+      addArenaPopup(`-${dmg} HP`, 0.25, 0.34, '#f43f5e');
+
+      if (battle.debuffs.lag > 0) battle.debuffs.lag--;
+      if (battle.debuffs.blind > 0) battle.debuffs.blind--;
+
+      writeArenaLog(icon, msg);
+      updateArenaHud();
+
+      if (pl.hp <= 0) {
+        setTimeout(() => finishBattle(false), 900);
+        return;
+      }
+
+      battle.phase = 'player';
+      toggleCategoryButtons(true);
+    }
+
+    function finishBattle(won) {
+      battle.active = false;
+      document.getElementById('arenaScreen').classList.add('hidden');
+      document.getElementById('arenaScreen').classList.remove('flex');
+      document.getElementById('battleEndScreen').classList.remove('hidden');
+
+      const primaryBtn = document.getElementById('endPrimaryActionBtn');
+
+      if (won) {
+        AudioFX.win();
+        const baseReward = battle.enemy.reward || 180;
+        const megaBonus = battle.stats.megaMogs * 15;
+        const total = baseReward + megaBonus;
+        state.coins += total;
+
+        if (!onlineMode.active && battle.bossIdx >= 0) {
+          const bId = BOSSES[battle.bossIdx].id;
+          if (!state.defeatedBossIds.includes(bId)) state.defeatedBossIds.push(bId);
+          if (battle.bossIdx === state.unlockedBossIdx && state.unlockedBossIdx < BOSSES.length - 1) {
+            state.unlockedBossIdx++;
+          }
+        }
+
+        persistSave();
+        refreshHeaderStats();
+
+        document.getElementById('endIcon').textContent = '🏆';
+        document.getElementById('endTitle').textContent = `${battle.enemy.name.toUpperCase()} МОГНУТ!`;
+        document.getElementById('endDesc').textContent =
+          `Отличная работа! Ты победил ${battle.enemy.phoneName} и заработал монеты на прокачку.`;
+        document.getElementById('endStatsBox').innerHTML = `
+          <div class="flex justify-between"><span class="text-slate-400">Награда:</span><span class="text-amber-300 font-bold">+${baseReward} ₽</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Бонус за МЕГА-МОГ (${battle.stats.megaMogs}):</span><span class="text-emerald-400 font-bold">+${megaBonus} ₽</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Баланс:</span><span class="text-cyan-300 font-bold">${state.coins} ₽</span></div>
+        `;
+
+        const nextIdx = battle.bossIdx + 1;
+        if (!onlineMode.active && nextIdx < BOSSES.length) {
+          primaryBtn.textContent = `ДАЛЬШЕ: ${BOSSES[nextIdx].name.toUpperCase()} ➔`;
+          primaryBtn.onclick = () => startBossFight(nextIdx);
+        } else {
+          primaryBtn.textContent = 'К СПИСКУ БОССОВ ➔';
+          primaryBtn.onclick = () => leaveArenaToHub('bosses');
+        }
+      } else {
+        AudioFX.lose();
+        state.coins += 30;
+        persistSave();
+        refreshHeaderStats();
+
+        document.getElementById('endIcon').textContent = '🪫';
+        document.getElementById('endTitle').textContent = 'ПОРАЖЕНИЕ';
+        document.getElementById('endDesc').textContent =
+          `${battle.enemy.name} (${battle.enemy.phoneName}) оказался сильнее. Прокачай кулер, купи расходники или новый флагман! (+30 ₽)`;
+        document.getElementById('endStatsBox').innerHTML = `
+          <div class="flex justify-between"><span class="text-slate-400">Утешительный бонус:</span><span class="text-amber-300 font-bold">+30 ₽</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Нанесено урона:</span><span class="text-white font-bold">${battle.stats.dmgDealt} HP</span></div>
+        `;
+        primaryBtn.textContent = 'РЕВАНШ ↻';
+        primaryBtn.onclick = () => {
+          if (!onlineMode.active && battle.bossIdx >= 0) startBossFight(battle.bossIdx);
+          else leaveArenaToHub('bosses');
+        };
+      }
+    }
+
+    function toggleCategoryButtons(enabled) {
+      for (let i = 0; i < 4; i++) {
+        document.getElementById(`catBtn${i}`).disabled = !enabled;
+      }
+      const ind = document.getElementById('arenaTurnIndicator');
+      if (enabled) {
+        ind.textContent = 'ТВОЙ ХОД';
+        ind.className = 'shrink-0 px-2 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 text-[11px] font-bold';
+      } else {
+        ind.textContent = 'ХОД...';
+        ind.className = 'shrink-0 px-2 py-1 rounded-lg bg-amber-500/20 text-amber-300 text-[11px] font-bold';
+      }
+    }
+
+    function writeArenaLog(icon, text) {
+      document.getElementById('arenaLogIcon').textContent = icon;
+      document.getElementById('arenaLogText').textContent = text;
+    }
+
+    function updateArenaHud() {
+      const pl = battle.player;
+      const en = battle.enemy;
+      if (!pl || !en) return;
+
+      document.getElementById('arenaPlayerTitle').textContent = `${pl.name} (${pl.phone.name})`;
+      document.getElementById('arenaPlayerHpTxt').textContent = `${pl.hp}/${pl.maxHp}`;
+      document.getElementById('arenaPlayerHpBar').style.width = `${(pl.hp / pl.maxHp) * 100}%`;
+
+      document.getElementById('arenaPlayerBatTxt').textContent = `${pl.battery}%`;
+      document.getElementById('arenaPlayerBatBar').style.width = `${pl.battery}%`;
+
+      document.getElementById('arenaPlayerTempTxt').textContent = `${pl.temp}°C`;
+      const tempPct = Math.min(100, Math.max(10, ((pl.temp - 28) / 70) * 100));
+      const tempBar = document.getElementById('arenaPlayerTempBar');
+      tempBar.style.width = `${tempPct}%`;
+      tempBar.className = `h-full transition-all duration-300 ${pl.temp >= 78 ? 'bg-rose-500' : 'bg-amber-400'}`;
+
+      const pEff = [];
+      if (pl.temp >= 78) pEff.push('<span class="px-1.5 py-0.5 rounded bg-rose-500/25 text-rose-300 text-[10px] font-bold">🔥 ПЕРЕГРЕВ</span>');
+      if (battle.debuffs.lag > 0) pEff.push('<span class="px-1.5 py-0.5 rounded bg-purple-500/25 text-purple-300 text-[10px] font-bold">📦 ЛАГИ</span>');
+      if (battle.debuffs.blind > 0) pEff.push('<span class="px-1.5 py-0.5 rounded bg-amber-500/25 text-amber-200 text-[10px] font-bold">📸 БЛИК</span>');
+      document.getElementById('arenaPlayerEffects').innerHTML = pEff.join('');
+
+      document.getElementById('arenaEnemyTitle').textContent = `${en.name} (${en.phoneName})`;
+      document.getElementById('arenaEnemyHpTxt').textContent = `${en.hp}/${en.maxHp}`;
+      document.getElementById('arenaEnemyHpBar').style.width = `${(en.hp / en.maxHp) * 100}%`;
+
+      document.getElementById('arenaEnemyStat1Label').textContent = en.s1Label;
+      document.getElementById('arenaEnemyStat1Val').textContent = en.s1Val;
+      document.getElementById('arenaEnemyStat1Bar').style.width = `${en.s1Pct}%`;
+
+      document.getElementById('arenaEnemyStat2Label').textContent = en.s2Label;
+      document.getElementById('arenaEnemyStat2Val').textContent = en.s2Val;
+      document.getElementById('arenaEnemyStat2Bar').style.width = `${en.s2Pct}%`;
+
+      document.getElementById('arenaEnemyEffects').innerHTML = en.shield > 0
+        ? '<span class="px-1.5 py-0.5 rounded bg-sky-500/25 text-sky-300 text-[10px] font-bold">🛡️ ЩИТ</span>'
+        : '';
+
+      document.getElementById('cntItem-powerbank').textContent = state.items.powerbank || 0;
+      document.getElementById('cntItem-cooler_spray').textContent = state.items.cooler_spray || 0;
+      document.getElementById('cntItem-clean_apk').textContent = state.items.clean_apk || 0;
+    }
+
+    // =========================================================================
+    // 9. ОТРИСОВКА 2D АРЕНЫ НА CANVAS
+    // =========================================================================
+    const battleCanvas = document.getElementById('battleCanvas');
+    const bctx = battleCanvas.getContext('2d');
+
+    function resizeBattleCanvas() {
+      if (!battleCanvas.parentElement) return;
+      const rect = battleCanvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      battleCanvas.width = rect.width * dpr;
+      battleCanvas.height = rect.height * dpr;
+      bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resizeBattleCanvas);
+
+    function spawnSparks(nx, ny, color, count = 16) {
+      if (!battleCanvas.parentElement) return;
+      const rect = battleCanvas.parentElement.getBoundingClientRect();
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 1.6 + Math.random() * 4;
+        battle.fx.sparks.push({
+          x: rect.width * nx,
+          y: rect.height * ny,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 1,
+          r: 3 + Math.random() * 3.5,
+          color,
+          life: 1
+        });
+      }
+    }
+
+    function addArenaPopup(text, nx, ny, color) {
+      if (!battleCanvas.parentElement) return;
+      const rect = battleCanvas.parentElement.getBoundingClientRect();
+      battle.fx.popups.push({
+        text,
+        x: rect.width * nx,
+        y: rect.height * ny,
+        color,
+        life: 1
+      });
+    }
+
+    function drawPhoneSprite(x, y, w, h, cfg) {
+      bctx.save();
+      bctx.translate(x, y);
+
+      bctx.fillStyle = 'rgba(0,0,0,0.42)';
+      bctx.beginPath();
+      bctx.ellipse(0, h * 0.56, w * 0.62, 8, 0, 0, Math.PI * 2);
+      bctx.fill();
+
+      if (cfg.isNikita) {
+        const ext = 10 * battle.fx.lensScale;
+        bctx.fillStyle = '#334155';
+        bctx.strokeStyle = '#fda4af';
+        bctx.lineWidth = 2;
+        bctx.beginPath();
+        bctx.roundRect(w * 0.14, -h * 0.35 - ext, 22, 22 + ext, 6);
+        bctx.fill();
+        bctx.stroke();
+      }
+
+      if (cfg.hasCooler) {
+        const hue = (battle.fx.t * 45) % 360;
+        bctx.strokeStyle = `hsl(${hue}, 90%, 60%)`;
+        bctx.lineWidth = 3;
+        bctx.beginPath();
+        bctx.arc(0, 4, w * 0.33, 0, Math.PI * 2);
+        bctx.stroke();
+      }
+
+      bctx.fillStyle = cfg.bodyColor;
+      bctx.strokeStyle = cfg.accentColor;
+      bctx.lineWidth = cfg.isOld ? 4 : 3;
+      bctx.beginPath();
+      bctx.roundRect(-w / 2, -h / 2, w, h, cfg.isOld ? 6 : 16);
+      bctx.fill();
+      bctx.stroke();
+
+      const pad = cfg.isOld ? 8 : 6;
+      bctx.fillStyle = cfg.screenColor;
+      bctx.beginPath();
+      bctx.roundRect(-w / 2 + pad, -h / 2 + pad, w - pad * 2, h - pad * 2, cfg.isOld ? 2 : 11);
+      bctx.fill();
+
+      bctx.fillStyle = '#ffffff';
+      bctx.beginPath();
+      bctx.arc(-11, -8, 4.5, 0, Math.PI * 2);
+      bctx.arc(11, -8, 4.5, 0, Math.PI * 2);
+      bctx.fill();
+
+      bctx.strokeStyle = '#ffffff';
+      bctx.lineWidth = 2.4;
+      bctx.beginPath();
+      if (cfg.isHero) {
+        bctx.arc(0, 8, 10, 0.15 * Math.PI, 0.85 * Math.PI);
+      } else {
+        bctx.moveTo(-10, 12);
+        bctx.quadraticCurveTo(0, 6, 10, 12);
+      }
+      bctx.stroke();
+
+      bctx.fillStyle = 'rgba(255,255,255,0.9)';
+      bctx.font = '800 9px "JetBrains Mono", monospace';
+      bctx.textAlign = 'center';
+      bctx.fillText(cfg.tag, 0, h / 2 - 11);
+
+      if (cfg.hasShield) {
+        bctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+        bctx.lineWidth = 3;
+        bctx.setLineDash([7, 5]);
+        bctx.beginPath();
+        bctx.arc(0, 0, h * 0.62, 0, Math.PI * 2);
+        bctx.stroke();
+        bctx.setLineDash([]);
+      }
+
+      bctx.restore();
+    }
+
+    function renderBattleFrame() {
+      if (battle.active && battle.player && battle.enemy && battleCanvas.parentElement) {
+        const rect = battleCanvas.parentElement.getBoundingClientRect();
+        const W = rect.width;
+        const H = rect.height;
+        battle.fx.t += 0.05;
+
+        bctx.save();
+        if (battle.fx.shake > 0) {
+          bctx.translate((Math.random() - 0.5) * battle.fx.shake, (Math.random() - 0.5) * battle.fx.shake);
+          battle.fx.shake *= 0.85;
+          if (battle.fx.shake < 0.4) battle.fx.shake = 0;
+        }
+
+        const grad = bctx.createLinearGradient(0, 0, 0, H);
+        grad.addColorStop(0, '#0a101f');
+        grad.addColorStop(1, '#16223b');
+        bctx.fillStyle = grad;
+        bctx.fillRect(0, 0, W, H);
+
+        bctx.strokeStyle = 'rgba(56, 189, 248, 0.14)';
+        bctx.lineWidth = 1;
+        const floorY = H * 0.68;
+        bctx.beginPath();
+        bctx.moveTo(0, floorY);
+        bctx.lineTo(W, floorY);
+        bctx.stroke();
+
+        bctx.fillStyle = 'rgba(255,255,255,0.05)';
+        bctx.font = '900 48px Inter, sans-serif';
+        bctx.textAlign = 'center';
+        bctx.fillText('VS', W * 0.5, H * 0.54);
+
+        const pW = Math.min(76, W * 0.16);
+        const pH = pW * 1.8;
+
+        drawPhoneSprite(
+          W * 0.25 + battle.fx.pShift,
+          H * 0.48 + Math.sin(battle.fx.t) * 4,
+          pW,
+          pH,
+          {
+            isHero: true,
+            bodyColor: battle.player.phone.bodyColor,
+            accentColor: battle.player.phone.accentColor,
+            screenColor: battle.player.phone.screenColor,
+            tag: battle.player.phone.roleTag,
+            hasCooler: (state.upgrades.cooler || 0) > 0
+          }
+        );
+
+        drawPhoneSprite(
+          W * 0.75 + battle.fx.eShift,
+          H * 0.48 + Math.cos(battle.fx.t * 0.9) * 4,
+          pW,
+          pH,
+          {
+            isHero: false,
+            isOld: battle.enemy.isOld,
+            isNikita: battle.enemy.isNikita,
+            bodyColor: '#27272a',
+            accentColor: battle.enemy.color,
+            screenColor: battle.enemy.screenColor,
+            tag: battle.enemy.tag,
+            hasShield: battle.enemy.shield > 0
+          }
+        );
+
+        for (let i = battle.fx.sparks.length - 1; i >= 0; i--) {
+          const sp = battle.fx.sparks[i];
+          sp.x += sp.vx;
+          sp.y += sp.vy;
+          sp.vy += 0.12;
+          sp.life -= 0.032;
+          if (sp.life <= 0) {
+            battle.fx.sparks.splice(i, 1);
+            continue;
+          }
+          bctx.globalAlpha = sp.life;
+          bctx.fillStyle = sp.color;
+          bctx.beginPath();
+          bctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+          bctx.fill();
+          bctx.globalAlpha = 1;
+        }
+
+        for (let i = battle.fx.popups.length - 1; i >= 0; i--) {
+          const pop = battle.fx.popups[i];
+          pop.y -= 0.85;
+          pop.life -= 0.022;
+          if (pop.life <= 0) {
+            battle.fx.popups.splice(i, 1);
+            continue;
+          }
+          bctx.globalAlpha = pop.life;
+          bctx.font = '900 17px Inter, sans-serif';
+          bctx.textAlign = 'center';
+          bctx.strokeStyle = '#070b14';
+          bctx.lineWidth = 4;
+          bctx.strokeText(pop.text, pop.x, pop.y);
+          bctx.fillStyle = pop.color;
+          bctx.fillText(pop.text, pop.x, pop.y);
+          bctx.globalAlpha = 1;
+        }
+
+        if (battle.fx.flashA > 0) {
+          bctx.fillStyle = battle.fx.flash;
+          bctx.globalAlpha = battle.fx.flashA;
+          bctx.fillRect(0, 0, W, H);
+          bctx.globalAlpha = 1;
+          battle.fx.flashA -= 0.04;
+        }
+
+        bctx.restore();
+      }
+      requestAnimationFrame(renderBattleFrame);
+    }
+
+    window.onload = () => {
+      drawHeroPortraits();
+      inspectSavedGame();
+      renderBattleFrame();
+    };
+  </script>
+</body>
+</html>
